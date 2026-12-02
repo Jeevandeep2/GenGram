@@ -11,7 +11,10 @@ const postInclude = (viewerId: string) => ({
   saves: { where: { userId: viewerId }, select: { id: true } },
 });
 const commentInclude = { user: { select: profileSelection } } as const;
-const notificationInclude = { actor: { select: profileSelection } } as const;
+const notificationInclude = {
+  actor: { select: profileSelection },
+  storyReply: { select: { id: true, body: true } },
+} as const;
 
 function userView(user: any): SocialUser {
   return {
@@ -364,6 +367,8 @@ export const prismaSocialStore: SocialStore = {
       actor: userView(row.actor),
       postId: row.postId,
       commentId: row.commentId,
+      storyId: row.storyId,
+      storyReply: row.storyReply,
     }));
     return { page: { items, nextCursor: nextCursor(pageRows, hasMore) }, unreadCount };
   },

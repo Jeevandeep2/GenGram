@@ -1,6 +1,6 @@
 # GenGram
 
-GenGram is an original social platform for connecting and sharing. The current MVP includes account authentication, editable profiles, follow/block controls, text posts, a chronological home feed, reactions, comments/replies, saved posts, user search, and in-app notifications.
+GenGram is an original social platform for connecting and sharing. The current MVP includes account authentication, editable profiles, follow/block controls, posts and a chronological home feed, reactions, comments/replies, saved posts, user search, notifications, and 24-hour stories.
 
 ## Requirements
 
@@ -32,7 +32,7 @@ npm run dev
 - API health: <http://127.0.0.1:3001/api/health>
 - Public profile route: `http://127.0.0.1:5173/users/:username`
 
-Create an account, edit your profile, search for another user, follow them, and create posts. Feed entries come from your account and followed accounts. Media references are limited to app-managed `/media/...` paths; a media upload/storage service is not included in this MVP.
+Create an account, edit your profile, search for another user, follow them, and create posts or stories. Feed entries come from your account and followed accounts. Post media references use app-managed `/media/...` paths. Stories accept an HTTPS URL or app-managed reference; both are metadata references, not uploads. No media upload/storage provider is configured.
 
 ## Account and profile API
 
@@ -62,6 +62,13 @@ Create an account, edit your profile, search for another user, follow them, and 
 | `GET` | `/api/me/saved` | List saved posts |
 | `GET` | `/api/notifications` | Cursor-paginated activity and unread count |
 | `PATCH` | `/api/notifications/:id/read`, `/api/notifications/read-all` | Mark activity read |
+| `POST` | `/api/stories` | Create a story with a validated media reference; expiry is set by the server |
+| `GET` | `/api/stories` | List active, visible stories grouped by author |
+| `GET`, `DELETE` | `/api/stories/:storyId` | Read an authorized active story or delete your own |
+| `POST` | `/api/stories/:storyId/views` | Record the signed-in viewer once |
+| `GET` | `/api/stories/:storyId/views` | Owner-only active story viewer list |
+| `PUT`, `DELETE` | `/api/stories/:storyId/reaction` | Add/update or remove an allowed emoji reaction |
+| `POST` | `/api/stories/:storyId/replies` | Send a story reply when the author allows replies |
 
 Passwords are hashed with Node.js `scrypt`. Session tokens are random, stored only as SHA-256 digests in PostgreSQL, and delivered in an HTTP-only, SameSite cookie. The cookie is Secure in production. State-changing requests with an Origin header are checked against `WEB_ORIGIN`; login, registration, and profile writes are rate limited.
 
@@ -77,6 +84,8 @@ npm audit
 ```
 
 The API tests use an in-memory store to exercise route behavior and security responses. Apply the PostgreSQL migrations in a local environment with `npm run db:migrate`. There is no lint script configured yet.
+
+Stories expire after 24 hours according to server timestamps and database queries; no worker is needed for access control. The story composer is explicitly a reference-media development flow, not a file uploader. `MediaAsset` metadata is provider-neutral and can later be connected to a local or object-storage implementation.
 
 ## Project structure
 

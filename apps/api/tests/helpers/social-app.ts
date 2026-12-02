@@ -1,7 +1,9 @@
 import { createHash, randomUUID } from "node:crypto";
 import { buildAuthApp } from "../../src/auth/routes.js";
 import { registerSocialRoutes } from "../../src/social/routes.js";
+import { registerStoryRoutes } from "../../src/stories/routes.js";
 import { MemorySocialStore } from "./memory-social-store.js";
+import { MemoryStoryStore } from "./memory-story-store.js";
 
 export async function makeSocialApp(usernames = ["riley", "jules", "morgan"]) {
   const store = new MemorySocialStore();
@@ -15,5 +17,7 @@ export async function makeSocialApp(usernames = ["riley", "jules", "morgan"]) {
   }
   const app = await buildAuthApp({ store, rateLimitMax: 1000 });
   registerSocialRoutes(app, store, store);
-  return { app, store, accounts, cookies, close: () => app.close() };
+  const storyStore = new MemoryStoryStore(store);
+  registerStoryRoutes(app, store, storyStore);
+  return { app, store, storyStore, accounts, cookies, close: () => app.close() };
 }

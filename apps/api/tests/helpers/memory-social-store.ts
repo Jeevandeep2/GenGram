@@ -7,7 +7,7 @@ type Account = UserRecord & { profile: ProfileData };
 type FollowEdge = { id: string; followerId: string; followingId: string; createdAt: Date };
 type StoredPost = { id: string; authorId: string; caption: string; visibility: Visibility; media: PostInput["media"]; createdAt: Date; updatedAt: Date };
 type StoredComment = { id: string; userId: string; postId: string; parentId: string | null; body: string; createdAt: Date };
-type StoredActivity = { id: string; recipientId: string; actorId: string; type: ActivityType; postId: string | null; commentId: string | null; isRead: boolean; createdAt: Date };
+type StoredActivity = { id: string; recipientId: string; actorId: string; type: ActivityType; postId: string | null; commentId: string | null; storyId: string | null; storyReply: { id: string; body: string } | null; isRead: boolean; createdAt: Date };
 
 function edgeKey(followerId: string, followingId: string) { return `${followerId}:${followingId}`; }
 function cloneDate(value: Date) { return new Date(value); }
@@ -39,9 +39,9 @@ export class MemorySocialStore implements AuthStore, ProfileStore, SocialStore {
     return { id: user.id, username: user.username, displayName: user.profile.displayName, avatarUrl: user.profile.avatarUrl };
   }
 
-  addActivity(recipientId: string, actorId: string, type: ActivityType, postId: string | null = null, commentId: string | null = null) {
+  addActivity(recipientId: string, actorId: string, type: ActivityType, postId: string | null = null, commentId: string | null = null, storyId: string | null = null, storyReply: { id: string; body: string } | null = null) {
     if (recipientId === actorId) return;
-    this.activities.push({ id: randomUUID(), recipientId, actorId, type, postId, commentId, isRead: false, createdAt: new Date() });
+    this.activities.push({ id: randomUUID(), recipientId, actorId, type, postId, commentId, storyId, storyReply, isRead: false, createdAt: new Date() });
   }
 
   async createUser(input: { username: string; email: string; passwordHash: string }): Promise<UserRecord> {
@@ -243,7 +243,7 @@ export class MemorySocialStore implements AuthStore, ProfileStore, SocialStore {
     const selected = this.filterAfter(all, cursor).slice(0, limit + 1);
     const hasMore = selected.length > limit;
     const page = hasMore ? selected.slice(0, limit) : selected;
-    const items = page.map((activity) => ({ id: activity.id, type: activity.type, isRead: activity.isRead, createdAt: activity.createdAt, actor: this.socialUser(activity.actorId), postId: activity.postId, commentId: activity.commentId }));
+    const items = page.map((activity) => ({ id: activity.id, type: activity.type, isRead: activity.isRead, createdAt: activity.createdAt, actor: this.socialUser(activity.actorId), postId: activity.postId, commentId: activity.commentId, storyId: activity.storyId, storyReply: activity.storyReply }));
     const last = page.at(-1);
     return { page: { items, nextCursor: hasMore && last ? this.cursor(last.createdAt, last.id) : null }, unreadCount };
   }

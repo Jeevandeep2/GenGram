@@ -1,6 +1,6 @@
 export type Visibility = "PUBLIC" | "FOLLOWERS" | "PRIVATE";
 export type MediaType = "IMAGE" | "VIDEO";
-export type ActivityType = "FOLLOW" | "LIKE" | "COMMENT" | "REPLY";
+export type ActivityType = "FOLLOW" | "LIKE" | "COMMENT" | "REPLY" | "STORY_REACTION" | "STORY_REPLY";
 
 export type SocialUser = {
   id: string;
@@ -40,6 +40,8 @@ export type ActivityView = {
   actor: SocialUser;
   postId: string | null;
   commentId: string | null;
+  storyId: string | null;
+  storyReply: { id: string; body: string } | null;
 };
 export type CursorPage<T> = { items: T[]; nextCursor: string | null };
 export type ConnectionPage = CursorPage<SocialUser> & { totalCount: number };

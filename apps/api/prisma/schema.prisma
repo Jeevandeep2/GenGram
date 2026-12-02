@@ -16,6 +16,7 @@ enum PostVisibility {
 enum MediaKind {
   IMAGE
   VIDEO
+  AUDIO
 }
 
 enum ReactionKind {
@@ -27,27 +28,34 @@ enum NotificationType {
   LIKE
   COMMENT
   REPLY
+  STORY_REACTION
+  STORY_REPLY
 }
 
 model User {
-  id           String    @id @default(uuid()) @db.Uuid
-  username     String    @unique @db.VarChar(24)
-  email        String    @unique @db.VarChar(254)
-  passwordHash String    @map("password_hash") @db.VarChar(255)
-  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
-  sessions     Session[]
-  profile      Profile?
-  follows      Follow[]       @relation("FollowingEdges")
-  followers    Follow[]       @relation("FollowerEdges")
-  blocksMade   Block[]        @relation("BlockerEdges")
-  blocksGot    Block[]        @relation("BlockedEdges")
-  posts        Post[]
-  reactions    Reaction[]
-  comments     Comment[]
-  saves        Save[]
-  notificationsReceived Notification[] @relation("NotificationRecipient")
-  notificationsSent     Notification[] @relation("NotificationActor")
+  id                    String          @id @default(uuid()) @db.Uuid
+  username              String          @unique @db.VarChar(24)
+  email                 String          @unique @db.VarChar(254)
+  passwordHash          String          @map("password_hash") @db.VarChar(255)
+  createdAt             DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt             DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+  sessions              Session[]
+  profile               Profile?
+  follows               Follow[]        @relation("FollowingEdges")
+  followers             Follow[]        @relation("FollowerEdges")
+  blocksMade            Block[]         @relation("BlockerEdges")
+  blocksGot             Block[]         @relation("BlockedEdges")
+  posts                 Post[]
+  reactions             Reaction[]
+  comments              Comment[]
+  saves                 Save[]
+  notificationsReceived Notification[]  @relation("NotificationRecipient")
+  notificationsSent     Notification[]  @relation("NotificationActor")
+  mediaAssets           MediaAsset[]
+  stories               Story[]
+  storyViews            StoryView[]     @relation("StoryViewer")
+  storyReactions        StoryReaction[]
+  storyReplies          StoryReply[]
 
   @@index([createdAt])
   @@map("users")
@@ -110,17 +118,17 @@ model Block {
 }
 
 model Post {
-  id         String         @id @default(uuid()) @db.Uuid
-  authorId   String         @map("author_id") @db.Uuid
-  caption    String         @db.VarChar(2200)
-  visibility PostVisibility @default(PUBLIC)
-  createdAt  DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt  DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
-  author     User           @relation(fields: [authorId], references: [id], onDelete: Cascade)
-  media      PostMedia[]
-  reactions  Reaction[]
-  comments   Comment[]
-  saves      Save[]
+  id            String         @id @default(uuid()) @db.Uuid
+  authorId      String         @map("author_id") @db.Uuid
+  caption       String         @db.VarChar(2200)
+  visibility    PostVisibility @default(PUBLIC)
+  createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+  author        User           @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  media         PostMedia[]
+  reactions     Reaction[]
+  comments      Comment[]
+  saves         Save[]
   notifications Notification[]
 
   @@index([authorId, createdAt, id])
@@ -158,17 +166,17 @@ model Reaction {
 }
 
 model Comment {
-  id        String    @id @default(uuid()) @db.Uuid
-  userId    String    @map("user_id") @db.Uuid
-  postId    String    @map("post_id") @db.Uuid
-  parentId  String?   @map("parent_id") @db.Uuid
-  body      String    @db.VarChar(1000)
-  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
-  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  post      Post      @relation(fields: [postId], references: [id], onDelete: Cascade)
-  parent    Comment?  @relation("CommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
-  replies   Comment[] @relation("CommentReplies")
+  id            String         @id @default(uuid()) @db.Uuid
+  userId        String         @map("user_id") @db.Uuid
+  postId        String         @map("post_id") @db.Uuid
+  parentId      String?        @map("parent_id") @db.Uuid
+  body          String         @db.VarChar(1000)
+  createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  post          Post           @relation(fields: [postId], references: [id], onDelete: Cascade)
+  parent        Comment?       @relation("CommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies       Comment[]      @relation("CommentReplies")
   notifications Notification[]
 
   @@index([postId, createdAt, id])
@@ -190,20 +198,116 @@ model Save {
 }
 
 model Notification {
-  id          String           @id @default(uuid()) @db.Uuid
-  recipientId String           @map("recipient_id") @db.Uuid
-  actorId     String           @map("actor_id") @db.Uuid
-  type        NotificationType
-  postId      String?          @map("post_id") @db.Uuid
-  commentId   String?          @map("comment_id") @db.Uuid
-  isRead      Boolean          @default(false) @map("is_read")
-  createdAt   DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
-  recipient   User             @relation("NotificationRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
-  actor       User             @relation("NotificationActor", fields: [actorId], references: [id], onDelete: Cascade)
-  post        Post?            @relation(fields: [postId], references: [id], onDelete: SetNull)
-  comment     Comment?         @relation(fields: [commentId], references: [id], onDelete: SetNull)
+  id           String           @id @default(uuid()) @db.Uuid
+  recipientId  String           @map("recipient_id") @db.Uuid
+  actorId      String           @map("actor_id") @db.Uuid
+  type         NotificationType
+  postId       String?          @map("post_id") @db.Uuid
+  commentId    String?          @map("comment_id") @db.Uuid
+  storyId      String?          @map("story_id") @db.Uuid
+  storyReplyId String?          @map("story_reply_id") @db.Uuid
+  isRead       Boolean          @default(false) @map("is_read")
+  createdAt    DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  recipient    User             @relation("NotificationRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
+  actor        User             @relation("NotificationActor", fields: [actorId], references: [id], onDelete: Cascade)
+  post         Post?            @relation(fields: [postId], references: [id], onDelete: SetNull)
+  comment      Comment?         @relation(fields: [commentId], references: [id], onDelete: SetNull)
+  story        Story?           @relation(fields: [storyId], references: [id], onDelete: SetNull)
+  storyReply   StoryReply?      @relation(fields: [storyReplyId], references: [id], onDelete: SetNull)
 
   @@index([recipientId, createdAt, id])
   @@index([recipientId, isRead, createdAt])
+  @@index([storyId])
   @@map("notifications")
+}
+
+model MediaAsset {
+  id         String    @id @default(uuid()) @db.Uuid
+  ownerId    String    @map("owner_id") @db.Uuid
+  kind       MediaKind
+  provider   String    @default("reference") @db.VarChar(32)
+  reference  String    @db.VarChar(2048)
+  width      Int?
+  height     Int?
+  durationMs Int?      @map("duration_ms")
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  owner      User      @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  story      Story?
+
+  @@index([ownerId, createdAt])
+  @@map("media_assets")
+}
+
+model Story {
+  id             String          @id @default(uuid()) @db.Uuid
+  authorId       String          @map("author_id") @db.Uuid
+  mediaAssetId   String          @unique @map("media_asset_id") @db.Uuid
+  caption        String?         @db.VarChar(500)
+  visibility     StoryVisibility @default(FOLLOWERS)
+  allowReplies   Boolean         @default(true) @map("allow_replies")
+  allowReactions Boolean         @default(true) @map("allow_reactions")
+  createdAt      DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+  expiresAt      DateTime        @map("expires_at") @db.Timestamptz(3)
+  author         User            @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  mediaAsset     MediaAsset      @relation(fields: [mediaAssetId], references: [id], onDelete: Cascade)
+  views          StoryView[]
+  reactions      StoryReaction[]
+  replies        StoryReply[]
+  notifications  Notification[]
+
+  @@index([expiresAt, createdAt, id])
+  @@index([authorId, expiresAt, createdAt])
+  @@map("stories")
+}
+
+enum StoryVisibility {
+  PUBLIC
+  FOLLOWERS
+  PRIVATE
+}
+
+model StoryView {
+  id       String   @id @default(uuid()) @db.Uuid
+  storyId  String   @map("story_id") @db.Uuid
+  viewerId String   @map("viewer_id") @db.Uuid
+  viewedAt DateTime @default(now()) @map("viewed_at") @db.Timestamptz(3)
+  story    Story    @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  viewer   User     @relation("StoryViewer", fields: [viewerId], references: [id], onDelete: Cascade)
+
+  @@unique([storyId, viewerId])
+  @@index([storyId, viewedAt, id])
+  @@index([viewerId, viewedAt])
+  @@map("story_views")
+}
+
+model StoryReaction {
+  id        String   @id @default(uuid()) @db.Uuid
+  storyId   String   @map("story_id") @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  emoji     String   @db.VarChar(16)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  story     Story    @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([storyId, userId])
+  @@index([storyId, createdAt])
+  @@map("story_reactions")
+}
+
+model StoryReply {
+  id            String         @id @default(uuid()) @db.Uuid
+  storyId       String         @map("story_id") @db.Uuid
+  userId        String         @map("user_id") @db.Uuid
+  body          String         @db.VarChar(500)
+  createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  story         Story          @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  notifications Notification[]
+
+  @@index([storyId, createdAt, id])
+  @@index([userId, createdAt])
+  @@map("story_replies")
 }

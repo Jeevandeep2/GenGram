@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
-import { api, message, type Activity, type ConnectionPage, type CursorPage, type FollowState, type Post, type Profile, type SearchUser, type SocialUser } from "./client";
+import { api, message, type Activity, type ConnectionPage, type CursorPage, type FollowState, type Post, type Profile, type SearchUser, type SocialUser, type Story } from "./client";
 import { PostCard } from "./PostCard";
 import { SocialAvatar } from "./SocialAvatar";
+import { StoryComposer, StoryPermalink, StoryRail, StoryViewer } from "./Stories";
 
 type Viewer = { id: string; username: string; email: string; createdAt: string };
 type Route =
   | { page: "feed" } | { page: "search" } | { page: "compose" } | { page: "saved" }
   | { page: "notifications" } | { page: "profile"; username: string | null }
   | { page: "edit" } | { page: "post"; postId: string }
+  | { page: "storyCreate" } | { page: "story"; storyId: string }
   | { page: "connections"; username: string; direction: "followers" | "following" }
   | { page: "notFound" };
 
@@ -17,6 +19,9 @@ function parseRoute(path: string): Route {
   if (path === "/compose") return { page: "compose" };
   if (path === "/saved") return { page: "saved" };
   if (path === "/activity") return { page: "notifications" };
+  if (path === "/stories/new") return { page: "storyCreate" };
+  const story = path.match(/^\/stories\/([^/]+)\/?$/);
+  if (story) return { page: "story", storyId: decodeURIComponent(story[1]!) };
   if (path === "/profile") return { page: "profile", username: null };
   if (path === "/profile/edit") return { page: "edit" };
   const post = path.match(/^\/posts\/([^/]+)\/?$/);
@@ -75,6 +80,10 @@ export function SocialWorkspace({ viewer, onLogout, onLogin }: { viewer: Viewer 
     content = viewer ? <SearchPage viewer={viewer} navigate={navigate} /> : <LoginNeeded onLogin={onLogin} />;
   } else if (route.page === "compose") {
     content = viewer ? <CreatePostPage navigate={navigate} /> : <LoginNeeded onLogin={onLogin} />;
+  } else if (route.page === "storyCreate") {
+    content = viewer ? <StoryComposer onCancel={() => navigate("/")} onCreated={() => navigate("/")} /> : <LoginNeeded onLogin={onLogin} />;
+  } else if (route.page === "story") {
+    content = viewer ? <StoryPermalink storyId={route.storyId} viewerId={viewer.id} onClose={() => navigate("/")} onOpenProfile={openProfile} /> : <LoginNeeded onLogin={onLogin} />;
   } else if (route.page === "post") {
     content = viewer ? <PostDetailPage viewer={viewer} postId={route.postId} openProfile={openProfile} openPost={openPost} onDeleted={onDeleted} navigate={navigate} /> : <LoginNeeded onLogin={onLogin} />;
   } else if (route.page === "connections") {
@@ -121,6 +130,7 @@ function FeedPage({ viewer, navigate, openProfile, openPost, onDeleted }: {
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState("");
   const [items, setItems] = useState<Post[]>([]);
+  const [storyViewer, setStoryViewer] = useState<{ stories: Story[]; index: number } | null>(null);
 
   const load = useCallback(async (cursor: string | null = null) => {
     cursor ? setLoadingMore(true) : setLoading(true);
@@ -138,6 +148,7 @@ function FeedPage({ viewer, navigate, openProfile, openPost, onDeleted }: {
 
   return <div className="feed-layout">
     <section className="feed-column">
+      <StoryRail onCreate={() => navigate("/stories/new")} onOpen={(stories, index) => setStoryViewer({ stories, index })} />
       <div className="section-heading"><div><p className="profile-kicker">A little closer</p><h1>Your home</h1><p>Updates from people you follow, in the order they shared them.</p></div><button className="button button-primary" onClick={() => navigate("/compose")}>Create a post <span aria-hidden="true">↗</span></button></div>
       {loading ? <div className="loading-card" role="status"><span className="spinner" />Loading your feed…</div> : error ? <div className="state-card"><ActionError error={error} /><button className="button button-secondary" onClick={() => void load()}>Try again</button></div> : items.length === 0 ? <EmptyState title="Your feed is quiet for now" copy="Follow someone or share a first post to start a conversation." action={<button className="button button-primary" onClick={() => navigate("/search")}>Find people</button>} /> : <div className="post-list">
         {items.map((post) => <PostCard key={post.id} post={post} viewerId={viewer.id} onOpenPost={openPost} onOpenProfile={openProfile} onDeleted={() => { setItems((current) => current.filter((item) => item.id !== post.id)); onDeleted(); }} />)}
@@ -145,6 +156,7 @@ function FeedPage({ viewer, navigate, openProfile, openPost, onDeleted }: {
       </div>}
     </section>
     <aside className="feed-aside"><div className="aside-card"><span className="aside-orbit" aria-hidden="true">g</span><p className="profile-kicker">Your space, your pace</p><h2>Start with a small moment.</h2><p>Share an update, or find someone whose ideas make you curious.</p><button className="text-button" onClick={() => navigate("/compose")}>Write a post →</button></div><div className="aside-note">GenGram is built for people, one step at a time.</div></aside>
+    {storyViewer && <StoryViewer key={storyViewer.stories[storyViewer.index]?.id} stories={storyViewer.stories} initialIndex={storyViewer.index} viewerId={viewer.id} onClose={() => setStoryViewer(null)} onOpenProfile={openProfile} />}
   </div>;
 }
 
@@ -390,6 +402,6 @@ function NotificationsPage({ navigate, openProfile, onUnread }: { navigate: (pat
   const load = useCallback(async (next?: string | null) => { next ? setMoreBusy(true) : setLoading(true); setError(""); try { const query = new URLSearchParams({ limit: "20" }); if (next) query.set("cursor", next); const result = await api<{ page: CursorPage<Activity>; unreadCount: number }>(`/api/notifications?${query}`); setItems((current) => next ? [...current, ...result.page.items] : result.page.items); setCursor(result.page.nextCursor); setUnread(result.unreadCount); onUnread(result.unreadCount); } catch (cause) { setError(message(cause, "Notifications could not load.")); } finally { setLoading(false); setMoreBusy(false); } }, [onUnread]);
   useEffect(() => { void load(); }, [load]);
   async function markRead(id?: string) { try { if (id) { await api(`/api/notifications/${id}/read`, { method: "PATCH" }); setItems((current) => current.map((item) => item.id === id ? { ...item, isRead: true } : item)); setUnread((count) => Math.max(0, count - 1)); onUnread(Math.max(0, unread - 1)); } else { const result = await api<{ updated: number }>("/api/notifications/read-all", { method: "PATCH" }); setItems((current) => current.map((item) => ({ ...item, isRead: true }))); setUnread(0); onUnread(0); } } catch (cause) { setError(message(cause, "Could not update notification status.")); } }
-  const textFor = (item: Activity) => ({ FOLLOW: "started following you", LIKE: "liked your post", COMMENT: "commented on your post", REPLY: "replied to a comment" })[item.type];
-  return <section className="list-page notification-page"><div className="section-heading"><div><p className="profile-kicker">Stay in the loop</p><h1>Activity</h1><p>Your connections and conversations, all in one place.</p></div>{unread > 0 && <button className="button button-secondary" onClick={() => void markRead()}>Mark all read</button>}</div>{error && <ActionError error={error} />}{loading ? <div className="loading-card" role="status"><span className="spinner" />Loading activity…</div> : items.length === 0 ? <EmptyState title="All quiet here" copy="When someone follows or responds to you, you’ll see it here." /> : <div className="notification-list">{items.map((item) => <div className={`notification-row ${item.isRead ? "" : "notification-row--unread"}`} key={item.id}><button className="notification-main" onClick={() => { void markRead(item.id); if (item.postId) navigate(`/posts/${item.postId}`); else openProfile(item.actor.username); }}><SocialAvatar user={item.actor} /><span><strong>{item.actor.displayName}</strong> {textFor(item)}<small>@{item.actor.username} · {new Date(item.createdAt).toLocaleString()}</small></span></button>{!item.isRead && <button className="text-button mark-read" onClick={() => void markRead(item.id)}>Mark read</button>}</div>)}{cursor && <button className="button button-secondary load-more" disabled={moreBusy} onClick={() => void load(cursor)}>{moreBusy ? "Loading…" : "Load older activity"}</button>}</div>}</section>;
+  const textFor = (item: Activity) => ({ FOLLOW: "started following you", LIKE: "liked your post", COMMENT: "commented on your post", REPLY: "replied to a comment", STORY_REACTION: "reacted to your story", STORY_REPLY: "replied to your story" })[item.type];
+  return <section className="list-page notification-page"><div className="section-heading"><div><p className="profile-kicker">Stay in the loop</p><h1>Activity</h1><p>Your connections and conversations, all in one place.</p></div>{unread > 0 && <button className="button button-secondary" onClick={() => void markRead()}>Mark all read</button>}</div>{error && <ActionError error={error} />}{loading ? <div className="loading-card" role="status"><span className="spinner" />Loading activity…</div> : items.length === 0 ? <EmptyState title="All quiet here" copy="When someone follows or responds to you, you’ll see it here." /> : <div className="notification-list">{items.map((item) => <div className={`notification-row ${item.isRead ? "" : "notification-row--unread"}`} key={item.id}><button className="notification-main" onClick={() => { void markRead(item.id); if (item.storyId) navigate(`/stories/${item.storyId}`); else if (item.postId) navigate(`/posts/${item.postId}`); else openProfile(item.actor.username); }}><SocialAvatar user={item.actor} /><span><strong>{item.actor.displayName}</strong> {textFor(item)}{item.type === "STORY_REPLY" && item.storyReply && <span className="notification-reply-text">?{item.storyReply.body}?</span>}<small>@{item.actor.username} · {new Date(item.createdAt).toLocaleString()}</small></span></button>{!item.isRead && <button className="text-button mark-read" onClick={() => void markRead(item.id)}>Mark read</button>}</div>)}{cursor && <button className="button button-secondary load-more" disabled={moreBusy} onClick={() => void load(cursor)}>{moreBusy ? "Loading…" : "Load older activity"}</button>}</div>}</section>;
 }

@@ -9,7 +9,11 @@ export type Post = {
   createdAt: string; updatedAt: string; reactionCount: number; commentCount: number; isLiked: boolean; isSaved: boolean;
 };
 export type Comment = { id: string; author: SocialUser; postId: string; parentId: string | null; body: string; createdAt: string };
-export type Activity = { id: string; type: "FOLLOW" | "LIKE" | "COMMENT" | "REPLY"; isRead: boolean; createdAt: string; actor: SocialUser; postId: string | null; commentId: string | null };
+export type Activity = { id: string; type: "FOLLOW" | "LIKE" | "COMMENT" | "REPLY" | "STORY_REACTION" | "STORY_REPLY"; isRead: boolean; createdAt: string; actor: SocialUser; postId: string | null; commentId: string | null; storyId: string | null; storyReply: { id: string; body: string } | null };
+export type StoryMediaKind = "IMAGE" | "VIDEO" | "AUDIO";
+export type StoryMedia = { kind: StoryMediaKind; reference: string; width: number | null; height: number | null; durationMs: number | null };
+export type Story = { id: string; author: SocialUser; media: StoryMedia; caption: string | null; visibility: "PUBLIC" | "FOLLOWERS" | "PRIVATE"; allowReplies: boolean; allowReactions: boolean; createdAt: string; expiresAt: string; isViewed: boolean; myReaction: string | null; viewCount: number | null };
+export type StoryGroup = { author: SocialUser; stories: Story[]; unseenCount: number };
 export type CursorPage<T> = { items: T[]; nextCursor: string | null };
 export type ConnectionPage = CursorPage<SocialUser> & { totalCount: number };
 export type FollowState = { followersCount: number; followingCount: number; isFollowing: boolean; blockedByMe: boolean };
