@@ -55,6 +55,11 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 .button-primary span { font-size: 18px; }
 .button-secondary { margin-top: 24px; border: 1px solid var(--line); background: white; color: #343733; }
 .button-secondary:hover:not(:disabled) { background: #f4f6f0; }
+.auth-divider { display: flex; align-items: center; gap: 12px; margin: 18px 0 12px; color: #a0a29c; font-size: 11px; }
+.auth-divider::before,.auth-divider::after { height: 1px; flex: 1; background: var(--line); content: ""; }
+.button-google { min-height: 48px; border: 1px solid #dfe2dc; background: white; color: #30342f; }
+.button-google:hover:not(:disabled) { background: #f8f9f6; }
+.google-setup-note { margin: 8px 0 0; color: #858981; text-align: center; font-size: 11px; line-height: 1.5; }
 .switch-prompt { margin: 25px 0 0; color: #737771; text-align: center; font-size: 13px; }
 .text-button { padding: 0; border: 0; background: none; color: #578342; cursor: pointer; font-size: inherit; font-weight: 700; }
 .text-button:hover { text-decoration: underline; }

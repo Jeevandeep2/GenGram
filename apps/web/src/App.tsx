@@ -11,6 +11,7 @@ export default function App() {
   const [authMode, setAuthMode] = useState<AuthMode>("login");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [googleSignInEnabled, setGoogleSignInEnabled] = useState(false);
   const [fields, setFields] = useState<Record<string, string>>({});
   const [publicProfilePath] = useState(() => /^\/users\/[^/]+/.test(window.location.pathname));
 
@@ -29,6 +30,26 @@ export default function App() {
         setError("GenGram could not connect. Check that the API and database are running.");
         setAuthState("signed-out");
       });
+    return () => controller.abort();
+  }, []);
+
+  useEffect(() => {
+    const authError = new URLSearchParams(window.location.search).get("auth_error");
+    const messages: Record<string, string> = {
+      google_not_configured: "Google sign-in is not configured yet. Use your GenGram email and password, or configure a Google OAuth web client.",
+      google_cancelled: "Google sign-in was cancelled.",
+      google_email_exists: "That email already has a GenGram account. Sign in with its current method.",
+      google_failed: "Google sign-in could not be completed. Please try again.",
+    };
+    if (authError) {
+      setError(messages[authError] ?? messages.google_failed!);
+      window.history.replaceState({}, "", `${window.location.pathname}${window.location.hash}`);
+    }
+
+    const controller = new AbortController();
+    api<{ google: boolean }>("/api/auth/providers", { signal: controller.signal })
+      .then((providers) => setGoogleSignInEnabled(providers.google))
+      .catch(() => setGoogleSignInEnabled(false));
     return () => controller.abort();
   }, []);
 
@@ -89,6 +110,11 @@ export default function App() {
             <label htmlFor="password">Password</label><input id="password" name="password" type="password" autoComplete={authMode === "register" ? "new-password" : "current-password"} placeholder={authMode === "register" ? "At least 12 characters" : "Your password"} required minLength={authMode === "register" ? 12 : 1} maxLength={128} aria-invalid={Boolean(fields.password)} />{fields.password && <span className="field-error">{fields.password}</span>}
             <button className="button button-primary full-width" type="submit" disabled={busy}>{busy ? "Please wait…" : authMode === "register" ? "Create account" : "Sign in"}{!busy && <span aria-hidden="true">↗</span>}</button>
           </form>
+          <div className="auth-divider" aria-hidden="true"><span>or</span></div>
+          <button className="button button-google full-width" type="button" disabled={!googleSignInEnabled} onClick={() => { window.location.assign("/api/auth/google"); }}>
+            {googleSignInEnabled ? "Continue with Google" : "Google sign-in setup required"}
+          </button>
+          {!googleSignInEnabled && <p className="google-setup-note">Add a Google OAuth web client to local environment settings to enable this option.</p>}
           <p className="switch-prompt">{authMode === "register" ? "Already have an account?" : "New to GenGram?"}{" "}<button className="text-button" onClick={() => { setAuthMode(authMode === "register" ? "login" : "register"); setError(""); setFields({}); }}>{authMode === "register" ? "Sign in" : "Create an account"}</button></p>
           <p className="terms-note">By continuing, you agree to use GenGram thoughtfully and respectfully.</p>
         </div>

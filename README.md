@@ -74,6 +74,24 @@ Create an account, edit your profile, search for another user, follow them, and 
 
 Passwords are hashed with Node.js `scrypt`. Session tokens are random, stored only as SHA-256 digests in PostgreSQL, and delivered in an HTTP-only, SameSite cookie. The cookie is Secure in production. State-changing requests with an Origin header are checked against `WEB_ORIGIN`; login, registration, and profile writes are rate limited.
 
+### Google sign-in
+
+Google OpenID Connect sign-in is optional and server-configured. Copy the Google OAuth Web client ID and secret into the ignored local `.env` as `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`. Set `GOOGLE_REDIRECT_URI` to `http://127.0.0.1:3001/api/auth/google/callback`, and add that exact URI to the OAuth client's authorized redirect URIs. The UI keeps the Google option disabled until all three values are valid.
+
+The server uses the authorization-code flow with PKCE, one-time state and nonce checks, and server-side Google ID-token verification. It requests only `openid email profile`; Google access and ID tokens are not stored. Google-only accounts have no local password hash. A Google identity is keyed by Google's stable subject identifier. If a password account already has the same email, GenGram does not silently link it; sign in with the existing method. Account linking is not implemented yet. Never paste OAuth secrets into source files or chat.
+
+### Local demo sequence
+
+1. Start Docker Desktop and wait until its engine is running.
+2. Run `docker compose up -d postgres` and verify with `docker compose ps`.
+3. Copy `.env.example` to `.env`, set a local database password, and keep `DATABASE_URL`'s password in sync. Add Google credentials only if you want to test Google sign-in.
+4. Run `npm run db:generate` and `npm run db:migrate`.
+5. Run `npm run dev` and open <http://127.0.0.1:5173/>.
+6. Register two users. Refresh the page, sign out, and sign in again to check cookie-backed session persistence.
+7. From the first user, search for and follow the second user. Create a text post; from the second account, open the feed, like and comment on it, save it, then check activity notifications.
+8. Create a story using a supported media reference, open it from the story rail, and try viewing, reacting, replying, and deleting it.
+9. Sign out and sign back in. Use `/api/health` at <http://127.0.0.1:3001/api/health> to confirm the API is serving.
+
 Profile handles are normalized to lowercase and are unique. Public profile responses omit email, account IDs, password hashes, and session data. Avatar images are referenced by HTTPS URL (or local development HTTP URL); image uploads and storage are not part of this release.
 
 ## Validate changes

@@ -36,7 +36,8 @@ model User {
   id                    String          @id @default(uuid()) @db.Uuid
   username              String          @unique @db.VarChar(24)
   email                 String          @unique @db.VarChar(254)
-  passwordHash          String          @map("password_hash") @db.VarChar(255)
+  passwordHash          String?         @map("password_hash") @db.VarChar(255)
+  googleSubject         String?         @unique @map("google_subject") @db.VarChar(255)
   createdAt             DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt             DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
   sessions              Session[]
@@ -59,6 +60,18 @@ model User {
 
   @@index([createdAt])
   @@map("users")
+}
+
+model OAuthLoginAttempt {
+  id           String   @id @default(uuid()) @db.Uuid
+  stateHash    String   @unique @map("state_hash") @db.Char(64)
+  nonce        String   @db.VarChar(128)
+  codeVerifier String   @map("code_verifier") @db.VarChar(256)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  expiresAt    DateTime @map("expires_at") @db.Timestamptz(3)
+
+  @@index([expiresAt])
+  @@map("oauth_login_attempts")
 }
 
 model Session {

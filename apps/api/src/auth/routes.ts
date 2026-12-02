@@ -2,9 +2,10 @@ import { createHash, randomBytes } from "node:crypto";
 import cookie from "@fastify/cookie";
 import rateLimit from "@fastify/rate-limit";
 import Fastify, { type FastifyInstance, type preHandlerHookHandler } from "fastify";
+import { registerGoogleAuthRoutes, type GoogleOAuthClient, type GoogleOAuthConfiguration } from "./google-routes.js";
 import { hashPassword, verifyPassword } from "./password.js";
 import { normalizeUsername, usernameError } from "./username.js";
-import { toSafeUser, type AuthStore, type SafeUser } from "./store.js";
+import { toSafeUser, type AuthStore, type GoogleAuthStore, type SafeUser } from "./store.js";
 
 const COOKIE_NAME = "gengram_session";
 const SESSION_DAYS = 7;
@@ -24,6 +25,9 @@ type AuthAppOptions = {
   production?: boolean;
   rateLimitMax?: number;
   logger?: boolean;
+  googleStore?: GoogleAuthStore;
+  googleConfig?: GoogleOAuthConfiguration | null;
+  googleClientFactory?: (config: GoogleOAuthConfiguration) => GoogleOAuthClient;
 };
 
 function tokenDigest(token: string): string {
@@ -99,7 +103,14 @@ export function requireAuth(store: AuthStore): preHandlerHookHandler {
 export async function buildAuthApp(options: AuthAppOptions): Promise<FastifyInstance> {
   const app = Fastify({
     logger: options.logger
-      ? { redact: { paths: ["req.headers.cookie", "req.headers.authorization"], censor: "[REDACTED]" } }
+      ? {
+          redact: { paths: ["req.headers.cookie", "req.headers.authorization"], censor: "[REDACTED]" },
+          serializers: {
+            req(request) {
+              return { method: request.method, url: request.url.split("?")[0] ?? "/" };
+            },
+          },
+        }
       : false,
     bodyLimit: 16_384,
   });
@@ -181,6 +192,14 @@ export async function buildAuthApp(options: AuthAppOptions): Promise<FastifyInst
   });
 
   app.get("/api/auth/me", { preHandler: requireAuth(options.store) }, async (request) => ({ user: request.authUser }));
+
+  registerGoogleAuthRoutes(app, {
+    store: options.googleStore,
+    config: options.googleConfig,
+    production,
+    webOrigin,
+    clientFactory: options.googleClientFactory,
+  });
 
   return app;
 }

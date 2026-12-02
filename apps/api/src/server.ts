@@ -1,5 +1,5 @@
 import { buildAuthApp } from "./auth/routes.js";
-import { prisma, prismaAuthStore } from "./auth/prisma-store.js";
+import { prisma, prismaAuthStore, prismaGoogleAuthStore } from "./auth/prisma-store.js";
 import { prismaProfileStore } from "./profile/prisma-store.js";
 import { registerProfileRoutes } from "./profile/routes.js";
 import { prismaSocialStore } from "./social/prisma-store.js";
@@ -14,7 +14,7 @@ if (!Number.isInteger(port) || port < 1 || port > 65_535) {
   throw new Error("API_PORT must be an integer between 1 and 65535.");
 }
 
-const app = await buildAuthApp({ store: prismaAuthStore, logger: true });
+const app = await buildAuthApp({ store: prismaAuthStore, googleStore: prismaGoogleAuthStore, logger: true });
 registerProfileRoutes(app, prismaAuthStore, prismaProfileStore);
 registerSocialRoutes(app, prismaAuthStore, prismaSocialStore);
 registerStoryRoutes(app, prismaAuthStore, prismaStoryStore);

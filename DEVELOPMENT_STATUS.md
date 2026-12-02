@@ -118,3 +118,24 @@ Start PostgreSQL and apply all migrations, then manually verify authentication, 
 ### Current status
 
 The app is suitable for a local UI preview, but database-backed account flows and feature persistence remain unverified. Open `http://127.0.0.1:5173/`. API health is at `http://127.0.0.1:3001/api/health`. Start Docker Desktop with permission to access its service, run `docker compose up -d postgres`, then `npm run db:migrate` before manually verifying registration, login, refresh persistence, logout, and the existing social/story flows.
+
+## Google sign-in and local run recovery — 2026-12-03
+
+- Added optional Google OpenID Connect sign-in alongside username/email and password authentication. The backend uses Google's OAuth 2.0 Node client, authorization code + PKCE, a short-lived one-use state record, a browser-bound HTTP-only SameSite cookie, a nonce, and server-side ID-token verification.
+- Only `openid email profile` is requested. Google tokens are not persisted. The application session remains the existing opaque random HTTP-only cookie backed by a hashed session token in PostgreSQL. Google accounts store Google's subject identifier, a verified email, a generated username, a profile, and a null password hash.
+- Existing password accounts are not silently linked by matching email. Google sign-in returns a safe message for that case; account linking is a future feature.
+- The login and registration views both show a text-only Google sign-in option. It is disabled until `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and `GOOGLE_REDIRECT_URI` are configured. `.env.example` documents the values; the ignored local `.env` has not been changed and no credentials were added.
+- Migration `20261203000200_google_auth` makes password hashes nullable for Google-only accounts, adds a unique Google subject, and creates expiring one-use OAuth state records. Do not run `prisma migrate reset`; deploy the additive migration with the normal migration command when PostgreSQL is available.
+- Fastify request logs now omit query strings so callback authorization codes and state values are not logged. OAuth failures log only a safe operation label, never token-exchange errors or token payloads.
+- Verification: Prisma format, validation, and client generation passed. `npm run typecheck` passed. `npm test` passed (54 tests, including mocked Google authorization, PKCE/state/nonce handling, safe session creation, state mismatch rejection, and no implicit account linking). `npm run build` passed for API and web. `npm audit` reported 0 vulnerabilities.
+- Live Google provider verification is not possible until the project owner configures a Google OAuth web client and authorized redirect URI. Do not put the client secret in the repository.
+- PostgreSQL remains blocked from this environment: Docker Desktop's service is stopped and could not be accessed, and port 5432 has no listener. No database-backed migration, registration, or social flow is claimed as verified.
+
+### Local recovery and demo
+
+1. Start Docker Desktop from the Windows Start menu and wait for its engine to report running.
+2. From the repository root, run `docker compose up -d postgres`, then confirm the service with `docker compose ps`.
+3. Copy `.env.example` to `.env`; set a local `POSTGRES_PASSWORD` and the matching password in `DATABASE_URL`. Keep `.env` untracked.
+4. Run `npm run db:generate`, then `npm run db:migrate`, then `npm run dev`.
+5. Open `http://127.0.0.1:5173/`, register two accounts, refresh, sign out and back in, then use search/follow, post, like, comment, save, notifications, and story interactions as described in README's local demo sequence.
+6. To enable Google sign-in, create a Google OAuth Web application client, authorize `http://127.0.0.1:3001/api/auth/google/callback`, and put the client ID, client secret, and exact redirect URI in `.env`. Restart `npm run dev`; the Google option becomes enabled when the API confirms the complete configuration.
