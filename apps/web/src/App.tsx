@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { api, message, type ApiFailure, type SocialUser } from "./social/client";
 import { SocialWorkspace } from "./social/SocialWorkspace";
+import { PreviewHome } from "./social/PreviewHome";
 
 type Viewer = { id: string; username: string; email: string; createdAt: string };
 type AuthMode = "login" | "register";
@@ -16,6 +17,10 @@ export default function App() {
   const [publicProfilePath] = useState(() => /^\/users\/[^/]+/.test(window.location.pathname));
 
   useEffect(() => {
+    if (window.location.pathname === "/preview") {
+      setAuthState("signed-out");
+      return;
+    }
     const controller = new AbortController();
     fetch("/api/auth/me", { credentials: "same-origin", signal: controller.signal })
       .then(async (response) => {
@@ -32,6 +37,8 @@ export default function App() {
       });
     return () => controller.abort();
   }, []);
+
+  if (window.location.pathname === "/preview") return <PreviewHome />;
 
   useEffect(() => {
     const authError = new URLSearchParams(window.location.search).get("auth_error");
@@ -116,6 +123,7 @@ export default function App() {
           </button>
           {!googleSignInEnabled && <p className="google-setup-note">Add a Google OAuth web client to local environment settings to enable this option.</p>}
           <p className="switch-prompt">{authMode === "register" ? "Already have an account?" : "New to GenGram?"}{" "}<button className="text-button" onClick={() => { setAuthMode(authMode === "register" ? "login" : "register"); setError(""); setFields({}); }}>{authMode === "register" ? "Sign in" : "Create an account"}</button></p>
+          <p className="preview-prompt"><a href="/preview">Explore the home preview</a><span>Read-only sample content; no sign-in required.</span></p>
           <p className="terms-note">By continuing, you agree to use GenGram thoughtfully and respectfully.</p>
         </div>
       </section>

@@ -31,6 +31,7 @@ npm run dev
 ```
 
 - Web app: <http://127.0.0.1:5173>
+- Read-only home preview: <http://127.0.0.1:5173/preview> (sample content; no account or database required)
 - API health: <http://127.0.0.1:3001/api/health>
 - Public profile route: `http://127.0.0.1:5173/users/:username`
 

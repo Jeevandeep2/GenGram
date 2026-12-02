@@ -164,3 +164,10 @@ The app is suitable for a local UI preview, but database-backed account flows an
 4. Run `npm run db:generate`, then `npm run db:migrate`, then `npm run dev`.
 5. Open `http://127.0.0.1:5173/`, register two accounts, refresh, sign out and back in, then use search/follow, post, like, comment, save, notifications, and story interactions as described in README's local demo sequence.
 6. To enable Google sign-in, create a Google OAuth Web application client, authorize `http://127.0.0.1:3001/api/auth/google/callback`, and put the client ID, client secret, and exact redirect URI in `.env`. Restart `npm run dev`; the Google option becomes enabled when the API confirms the complete configuration.
+
+### Read-only homepage preview — 2026-12-03
+
+- Added `/preview` as a no-login, read-only homepage showcase with clearly labeled sample accounts and posts. Sample interactions are disabled; this does not create an authenticated session or imply data was saved.
+- Added a direct preview link to the sign-in page and documented the route in README.
+- Typecheck and production build passed. Vite serves `/` and the preview component with HTTP 200. Opened the preview at `http://127.0.0.1:5173/preview`.
+- Real sign-in remains blocked until a valid hosted PostgreSQL connection is saved in `.env` and migrations are applied.
