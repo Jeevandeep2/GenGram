@@ -139,6 +139,15 @@ The app is suitable for a local UI preview, but database-backed account flows an
 - Neon free-tier PostgreSQL is a provider-compatible option and requires a user-owned project and credentials. Those credentials must be entered into the ignored local `.env`; no database credentials are committed or requested in chat.
 - Still pending: create/configure the hosted project, apply migrations, restart the current API, and verify registration plus login against the database.
 
+### Local integration verification — 2026-12-03
+
+- The complete pasted integration request available in the attachment ends partway through the post-verification checklist. The checks below cover its complete visible requirements and all locally available checks.
+- Docker Desktop and its CLI are installed, but the Docker service is stopped. Starting the Desktop UI did not make the Docker engine available; its named-pipe request was denied. No listener is present on PostgreSQL port 5432.
+- The API now runs the current built GenGram server on port 3001. `/api/health` returns 200 and `/api/auth/providers` returns `{"google":false}`. This confirms route/runtime availability only, not database connectivity.
+- Prisma client generation, Prisma schema validation, typecheck, production build, and all 54 API tests passed. The API tests use an in-memory test store and do not prove real database persistence.
+- `prisma migrate status` could not inspect the database because no local PostgreSQL listener exists. No migrations were applied, no database was reset, and no test account was created.
+- Real account registration/login, session persistence, profiles, social graph, posts, feed, and notifications remain unverified until a reachable PostgreSQL database is configured and migrations are applied. Google sign-in is `NOT VERIFIED — OAuth credentials not configured`.
+
 ### Local recovery and demo
 
 1. Start Docker Desktop from the Windows Start menu and wait for its engine to report running.
