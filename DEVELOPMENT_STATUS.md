@@ -148,6 +148,14 @@ The app is suitable for a local UI preview, but database-backed account flows an
 - `prisma migrate status` could not inspect the database because no local PostgreSQL listener exists. No migrations were applied, no database was reset, and no test account was created.
 - Real account registration/login, session persistence, profiles, social graph, posts, feed, and notifications remain unverified until a reachable PostgreSQL database is configured and migrations are applied. Google sign-in is `NOT VERIFIED — OAuth credentials not configured`.
 
+### Neon acceptance attempt — 2026-12-03
+
+- **PASS** — Secure environment inspection found `DATABASE_URL` present, but its host is local. `DIRECT_URL` is absent. No environment values were printed. Google OAuth settings are incomplete. This does not match the supplied note that Neon URLs were saved.
+- **BLOCKED** — `npm run db:migrate` was attempted non-destructively and failed because the configured local PostgreSQL endpoint is unavailable. No migrations were applied and no data was reset or dropped.
+- **PASS** — The latest built API is running at `http://127.0.0.1:3001`; health returns 200, provider config returns Google disabled, and unauthenticated `/api/auth/me` returns the expected 401. The frontend at `http://127.0.0.1:5173/` returns 200.
+- **NOT VERIFIED** — Real browser registration/login and authenticated social workflows could not be run. No test account was created. Google Sign-In is not verified because OAuth credentials are not configured.
+- **PARTIAL** — Prisma generation and validation passed; all 54 API tests passed (in-memory stores only); typecheck and production build passed; `npm audit` found 0 vulnerabilities. These results do not substitute for a real PostgreSQL/browser acceptance test.
+
 ### Local recovery and demo
 
 1. Start Docker Desktop from the Windows Start menu and wait for its engine to report running.
