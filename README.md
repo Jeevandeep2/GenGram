@@ -22,7 +22,7 @@ npm run db:generate
 npm run db:migrate
 ```
 
-The Compose service is for local development only. Before starting it, replace `POSTGRES_PASSWORD` and the matching password in `DATABASE_URL` in `.env`. `.env` is ignored by Git. Set a unique database password and `WEB_ORIGIN` in deployed environments.
+The Compose service is for local development only. Before starting it, replace `POSTGRES_PASSWORD` and the matching password in `DATABASE_URL` in `.env`. You can also use a hosted PostgreSQL provider such as Neon's free tier; set `DATABASE_URL` to its pooled connection string and `DIRECT_URL` to its direct connection string. `.env` is ignored by Git. Set a unique database password and `WEB_ORIGIN` in deployed environments.
 
 ## Run locally
 

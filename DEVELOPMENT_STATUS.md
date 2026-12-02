@@ -131,6 +131,14 @@ The app is suitable for a local UI preview, but database-backed account flows an
 - Live Google provider verification is not possible until the project owner configures a Google OAuth web client and authorized redirect URI. Do not put the client secret in the repository.
 - PostgreSQL remains blocked from this environment: Docker Desktop's service is stopped and could not be accessed, and port 5432 has no listener. No database-backed migration, registration, or social flow is claimed as verified.
 
+### Free hosted PostgreSQL preview setup
+
+- The local registration error is expected while the API cannot reach PostgreSQL. A successful `/api/health` response checks the API process only; it does not prove that the database is reachable.
+- The API process previously serving port 3001 did not expose `/api/auth/providers`, which identifies it as an older process that must be restarted after database setup.
+- Prisma migration configuration now accepts `DIRECT_URL` for a provider's direct connection while the running API continues to use `DATABASE_URL`. For Neon, use the pooled connection for `DATABASE_URL` and direct connection for `DIRECT_URL`; for local PostgreSQL, leave `DIRECT_URL` blank.
+- Neon free-tier PostgreSQL is a provider-compatible option and requires a user-owned project and credentials. Those credentials must be entered into the ignored local `.env`; no database credentials are committed or requested in chat.
+- Still pending: create/configure the hosted project, apply migrations, restart the current API, and verify registration plus login against the database.
+
 ### Local recovery and demo
 
 1. Start Docker Desktop from the Windows Start menu and wait for its engine to report running.
