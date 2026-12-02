@@ -10,6 +10,7 @@ class MemoryAuthStore implements AuthStore {
   sessions = new Map<string, { user: UserRecord; expiresAt: Date }>();
 
   async createUser(input: { username: string; email: string; passwordHash: string }): Promise<UserRecord> {
+    assert.deepEqual(Object.keys(input).sort(), ["email", "passwordHash", "username"]);
     if (this.users.some((user) => user.username === input.username || user.email === input.email)) {
       throw Object.assign(new Error("unique"), { code: "P2002" });
     }

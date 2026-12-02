@@ -18,7 +18,8 @@ export default function App() {
     const controller = new AbortController();
     fetch("/api/auth/me", { credentials: "same-origin", signal: controller.signal })
       .then(async (response) => {
-        if (!response.ok) { setAuthState("signed-out"); return; }
+        if (response.status === 401) { setAuthState("signed-out"); return; }
+        if (!response.ok) throw new Error("The session could not be checked.");
         const result = await response.json() as { user: Viewer };
         setViewer(result.user);
         setAuthState("signed-in");
@@ -60,20 +61,20 @@ export default function App() {
   if (authState === "loading") return <main className="auth-page" aria-busy="true"><div className="loading-card" role="status"><span className="spinner" />Checking your sign-in…</div></main>;
 
   if (authState === "signed-in" || publicProfilePath) {
-    return <SocialWorkspace viewer={viewer} onLogout={logout} onLogin={() => { setAuthMode("login"); setError(""); setAuthState("signed-out"); }} />;
+    return <SocialWorkspace viewer={viewer} onLogout={logout} onLogin={() => { setAuthMode("login"); setError(""); setAuthState("signed-out"); }} authError={error} isSigningOut={busy} />;
   }
 
   return <main className="auth-page">
     <div className="auth-layout">
       <section className="brand-panel" aria-label="About GenGram">
-        <a className="brand" href="/">gen<span>gram</span></a>
+        <a className="brand" href="/"><img className="brand-mark" src="/gengram-mark.svg" alt="" />gen<span>gram</span></a>
         <div className="brand-message"><span className="brand-kicker">A little more together</span><h1>Make room for the things you share.</h1><p>A fresh space for your people, your ideas, and whatever comes next.</p></div>
         <div className="orbit-art" aria-hidden="true"><span className="orbit orbit-one" /><span className="orbit orbit-two" /><span className="orbit-core">g</span><span className="orbit-dot dot-one" /><span className="orbit-dot dot-two" /><span className="orbit-dot dot-three" /></div>
         <p className="brand-caption">Small moments have a place here.</p>
       </section>
       <section className="auth-panel" aria-labelledby="auth-title">
         <div className="form-card">
-          <div className="mobile-brand"><a className="brand" href="/">gen<span>gram</span></a></div>
+          <div className="mobile-brand"><a className="brand" href="/"><img className="brand-mark" src="/gengram-mark.svg" alt="" />gen<span>gram</span></a></div>
           <p className="form-kicker">{authMode === "register" ? "Start with a hello" : "Good to see you"}</p>
           <h2 id="auth-title">{authMode === "register" ? "Create your account" : "Welcome back"}</h2>
           <p className="form-description">{authMode === "register" ? "Make a home for your people and ideas." : "Sign in to pick up where you left off."}</p>

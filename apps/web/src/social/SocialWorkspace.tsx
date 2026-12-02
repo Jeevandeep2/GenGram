@@ -42,7 +42,9 @@ function EmptyState({ title, copy, action }: { title: string; copy: string; acti
   return <section className="social-empty"><span className="empty-mark" aria-hidden="true">✳</span><h2>{title}</h2><p>{copy}</p>{action}</section>;
 }
 
-export function SocialWorkspace({ viewer, onLogout, onLogin }: { viewer: Viewer | null; onLogout: () => void; onLogin: () => void }) {
+export function SocialWorkspace({ viewer, onLogout, onLogin, authError = "", isSigningOut = false }: {
+  viewer: Viewer | null; onLogout: () => void; onLogin: () => void; authError?: string; isSigningOut?: boolean;
+}) {
   const [path, setPath] = useState(window.location.pathname);
   const [unreadCount, setUnreadCount] = useState(0);
   const route = useMemo(() => parseRoute(path), [path]);
@@ -98,7 +100,7 @@ export function SocialWorkspace({ viewer, onLogout, onLogin }: { viewer: Viewer 
 
   return <div className="social-shell">
     <header className="social-nav">
-      <button className="brand brand-button" onClick={() => viewer ? navigate("/") : onLogin()} aria-label="GenGram home">gen<span>gram</span></button>
+      <button className="brand brand-button" onClick={() => viewer ? navigate("/") : onLogin()} aria-label="GenGram home"><img className="brand-mark" src="/gengram-mark.svg" alt="" />gen<span>gram</span></button>
       {viewer ? <nav className="social-nav-links" aria-label="Main navigation">
         <NavItem active={route.page === "feed"} onClick={() => navigate("/")}>Home</NavItem>
         <NavItem active={route.page === "search"} onClick={() => navigate("/search")}>Search</NavItem>
@@ -106,10 +108,10 @@ export function SocialWorkspace({ viewer, onLogout, onLogin }: { viewer: Viewer 
         <NavItem active={route.page === "saved"} onClick={() => navigate("/saved")}>Saved</NavItem>
         <NavItem active={route.page === "notifications"} onClick={() => navigate("/activity")}>Activity{unreadCount > 0 && <span className="nav-count">{unreadCount}</span>}</NavItem>
         <NavItem active={route.page === "profile" && route.username === null} onClick={() => navigate("/profile")}>Profile</NavItem>
-        <button className="nav-logout" onClick={onLogout}>Sign out</button>
+        <button className="nav-logout" onClick={onLogout} disabled={isSigningOut} aria-busy={isSigningOut}>{isSigningOut ? "Signing out…" : "Sign out"}</button>
       </nav> : <button className="button button-secondary" onClick={onLogin}>Sign in</button>}
     </header>
-    <main className="social-main">{content}</main>
+    <main className="social-main"><ActionError error={authError} />{content}</main>
     <footer className="profile-footer"><span>GenGram · A new social space</span><span>Build good things together.</span></footer>
   </div>;
 }

@@ -126,8 +126,9 @@ export async function buildAuthApp(options: AuthAppOptions): Promise<FastifyInst
     }
 
     try {
-      const passwordHash = await hashPassword(parsed.value.password);
-      const user = await options.store.createUser({ ...parsed.value, passwordHash });
+      const { password, ...accountFields } = parsed.value;
+      const passwordHash = await hashPassword(password);
+      const user = await options.store.createUser({ ...accountFields, passwordHash });
       const token = randomBytes(32).toString("base64url");
       const expiresAt = new Date(Date.now() + SESSION_MS);
       await options.store.createSession({ userId: user.id, tokenHash: tokenDigest(token), expiresAt });

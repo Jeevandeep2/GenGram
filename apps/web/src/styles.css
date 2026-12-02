@@ -19,7 +19,8 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 .auth-page { display: flex; min-height: 100vh; flex-direction: column; padding: 26px clamp(18px, 4vw, 64px) 18px; }
 .auth-layout { display: grid; width: min(100%, 1240px); flex: 1; grid-template-columns: minmax(0, 1.04fr) minmax(390px, .96fr); gap: clamp(28px, 7vw, 100px); align-items: center; margin: 0 auto; }
 .brand-panel { position: relative; display: flex; min-height: min(740px, calc(100vh - 100px)); flex-direction: column; overflow: hidden; padding: clamp(32px, 5vw, 66px); border-radius: 30px; background: #e5f0dc; }
-.brand { display: inline-flex; align-items: baseline; width: fit-content; color: var(--ink); font-family: Manrope, sans-serif; font-size: 26px; font-weight: 800; letter-spacing: -1.8px; text-decoration: none; }
+.brand { display: inline-flex; align-items: center; gap: 10px; width: fit-content; color: var(--ink); font-family: Manrope, sans-serif; font-size: 26px; font-weight: 800; letter-spacing: -1.8px; line-height: 1; text-decoration: none; }
+.brand-mark { width: 38px; height: 38px; flex: none; border-radius: 11px; object-fit: cover; }
 .brand span { color: #67934e; }
 .brand-message { z-index: 1; max-width: 480px; margin-top: clamp(60px, 11vh, 120px); }
 .brand-kicker, .form-kicker { color: #5a8245; font-size: 11px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }

@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title">
+  <title id="title">GenGram camera and g mark</title>
+  <defs>
+    <linearGradient id="tile" x1="8%" y1="92%" x2="91%" y2="8%">
+      <stop offset="0" stop-color="#4614bd"/>
+      <stop offset=".43" stop-color="#a600df"/>
+      <stop offset=".73" stop-color="#ed287d"/>
+      <stop offset="1" stop-color="#ff8a43"/>
+    </linearGradient>
+    <linearGradient id="shine" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff"/>
+      <stop offset="1" stop-color="#e8ddff"/>
+    </linearGradient>
+    <filter id="soft-shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="7" stdDeviation="7" flood-color="#381064" flood-opacity=".35"/>
+    </filter>
+  </defs>
+  <rect x="8" y="8" width="496" height="496" rx="96" fill="url(#tile)" stroke="#fff" stroke-width="8"/>
+  <rect x="25" y="25" width="462" height="462" rx="80" fill="none" stroke="#fff" stroke-opacity=".19" stroke-width="3"/>
+  <g filter="url(#soft-shadow)" fill="none" stroke="url(#shine)" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M112 183c0-24 19-43 43-43h39c15 0 29-8 37-21l12-19c8-13 22-21 37-21h31c16 0 30 8 38 22l11 18c8 13 22 21 37 21h18c24 0 43 19 43 43v148c0 24-19 43-43 43h-64" stroke-width="23"/>
+    <path d="M112 183v147c0 24 19 43 43 43h49" stroke-width="23"/>
+    <circle cx="365" cy="176" r="15" fill="#fff" stroke="none"/>
+    <circle cx="256" cy="260" r="78" stroke-width="23"/>
+    <path d="M334 260c0 43-35 78-78 78-47 0-84 31-84 70 0 36 31 64 69 64 44 0 78-33 78-77l15-135" stroke-width="23"/>
+  </g>
+</svg>

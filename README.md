@@ -1,5 +1,7 @@
 # GenGram
 
+![GenGram app mark](apps/web/public/gengram-mark.svg)
+
 GenGram is an original social platform for connecting and sharing. The current MVP includes account authentication, editable profiles, follow/block controls, posts and a chronological home feed, reactions, comments/replies, saved posts, user search, notifications, and 24-hour stories.
 
 ## Requirements
@@ -84,6 +86,8 @@ npm audit
 ```
 
 The API tests use an in-memory store to exercise route behavior and security responses. Apply the PostgreSQL migrations in a local environment with `npm run db:migrate`. There is no lint script configured yet.
+
+If port 5173 is already occupied, stop the existing web server or set `WEB_PORT` in `.env` to an available port. Keep `WEB_ORIGIN` aligned with the browser origin because the API validates it on writes.
 
 Stories expire after 24 hours according to server timestamps and database queries; no worker is needed for access control. The story composer is explicitly a reference-media development flow, not a file uploader. `MediaAsset` metadata is provider-neutral and can later be connected to a local or object-storage implementation.
 

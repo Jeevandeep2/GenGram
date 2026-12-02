@@ -1,6 +1,6 @@
 # Development status
 
-Updated: 2026-12-02
+Updated: 2026-12-03
 
 ## Completed
 
@@ -68,7 +68,7 @@ The migration is `apps/api/prisma/migrations/20261203000100_stories_media/migrat
 - No frontend test runner is configured in the current web workspace; frontend behavior is covered by TypeScript/build verification for this batch.
 - `npm run build` — passed for API and web.
 - `npm audit` — 0 vulnerabilities after pinning Prisma's transitive `effect` dependency to patched 3.22.2 with an npm override and lockfile update; Prisma remains at 7.10.1.
-- PostgreSQL migration application and database-backed browser testing were not run: Docker/psql are unavailable and port 5432 is closed in this workspace. Apply migrations with `docker compose up -d postgres` and `npm run db:migrate` where Docker is available.
+- PostgreSQL migration application and database-backed browser testing remain unverified. Docker Desktop is installed, but its service cannot be accessed from this environment; the Docker daemon is unavailable and port 5432 is closed. Apply migrations with `docker compose up -d postgres` and `npm run db:migrate` once the Docker service is available.
 - No lint script is configured.
 
 ## Not implemented
@@ -79,3 +79,42 @@ Story references are validated for scheme/type/metadata but are not downloaded, 
 ## Recommended next step
 
 Start PostgreSQL and apply all migrations, then manually verify authentication, social, and story flows with real database persistence. Add a configured media upload/storage provider and moderation/reporting workflow before enabling arbitrary user media in production.
+
+## End-to-end audit — 2026-12-03
+
+### Authentication defect found and fixed
+
+- Registration previously spread the validated object, including the plaintext `password`, into the Prisma user creation data. The running API returned HTTP 500 with Prisma's `Unknown argument password`; account creation never reached session creation.
+- Registration now removes `password` before calling the persistence store and passes only username, email, and the derived `passwordHash`. The auth test store asserts the exact persisted key set so a plaintext field cannot silently return.
+- This source-level defect is fixed. A real successful registration/login/refresh/logout flow is still not proven because the configured PostgreSQL endpoint is unavailable.
+- `/api/auth/me` returns the expected 401 when no cookie is present. The frontend now distinguishes that expected signed-out response from other server errors, and shows logout failures in the authenticated shell.
+
+### Runtime and route checks
+
+- The project Vite server was already listening at `http://127.0.0.1:5173`; requests to its transformed `App.tsx`, `SocialWorkspace.tsx`, and the app mark matched this workspace. The repository API is running at `http://127.0.0.1:3001`.
+- `GET /api/health` returned 200. Vite's `/api` proxy returned 401 for unauthenticated `/api/auth/me`, which is the expected signed-out result.
+- Direct requests to `/`, `/profile`, `/users/sample`, `/posts/sample`, and `/stories/sample` returned the SPA HTML (200), so Vite history fallback is active.
+- The supplied logo is now used in the auth and social headers and as the SVG favicon. The asset URL returned 200.
+- A controlled Edge scenario navigated to the local app and completed its wait step. Its page DOM/accessibility/network details were not captured, and REA did not confirm browser cleanup; no claim of an interactive browser auth run is made.
+- The root `npm run dev` command could not start a second Vite process because 5173 was occupied. A separate temporary preview on 5174 was started for HTTP checks and then stopped. Use the already-running 5173 URL for the local preview; align `WEB_ORIGIN` if choosing another port.
+
+### Feature verification boundary
+
+- Authentication, profile, follow/block, posts/feed, engagement, search/notifications, and stories/media each have passing route tests using an in-memory store. These verify validation and route behavior, not PostgreSQL persistence or the complete UI flows.
+- Actual valid registration on the running API returned 500 before the fix due to the plaintext field in Prisma input. After the fix, the API was rebuilt; database-backed success remains blocked by unavailable PostgreSQL.
+- Real profile edits, social graph changes, post/feed persistence, notifications, and story create/view/reaction/reply/expiry were not verified against PostgreSQL or end-to-end in the browser.
+- Media remains reference-only. There are no binary uploads or configured storage provider; broken media references have an explicit UI error state.
+- The UI has no browser test runner. No lint script is configured.
+
+### Verification after the fix
+
+- Prisma format, validation, and client generation passed.
+- `npm test` — 49 passed, 0 failed; includes the new assertion excluding plaintext passwords from the persistence input.
+- `npm run typecheck` — passed.
+- `npm run build` — passed for API and web.
+- `npm audit` — 0 vulnerabilities.
+- API health and unauthenticated current-user checks passed. PostgreSQL-backed registration was not possible: Docker Desktop could not open its service from this environment, Docker reported no daemon, and port 5432 was closed.
+
+### Current status
+
+The app is suitable for a local UI preview, but database-backed account flows and feature persistence remain unverified. Open `http://127.0.0.1:5173/`. API health is at `http://127.0.0.1:3001/api/health`. Start Docker Desktop with permission to access its service, run `docker compose up -d postgres`, then `npm run db:migrate` before manually verifying registration, login, refresh persistence, logout, and the existing social/story flows.
