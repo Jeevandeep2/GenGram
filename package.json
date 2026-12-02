@@ -1,0 +1,29 @@
+{
+  "name": "gengram",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": [
+    "apps/api",
+    "apps/web"
+  ],
+  "scripts": {
+    "dev": "concurrently --kill-others --names API,WEB \"npm:dev --workspace=@gengram/api\" \"npm:dev --workspace=@gengram/web\"",
+    "build": "npm run build --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspace=@gengram/api",
+    "start:api": "npm run start --workspace=@gengram/api",
+    "db:generate": "npm run db:generate --workspace=@gengram/api",
+    "db:migrate": "npm run db:migrate --workspace=@gengram/api"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "concurrently": "^10.1.0",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  },
+  "allowScripts": {
+    "prisma@7.10.1": true,
+    "@prisma/engines@7.10.1": true,
+    "esbuild@0.28.2": true
+  }
+}
