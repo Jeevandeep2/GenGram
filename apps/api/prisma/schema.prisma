@@ -7,6 +7,28 @@ datasource db {
   provider = "postgresql"
 }
 
+enum PostVisibility {
+  PUBLIC
+  FOLLOWERS
+  PRIVATE
+}
+
+enum MediaKind {
+  IMAGE
+  VIDEO
+}
+
+enum ReactionKind {
+  LIKE
+}
+
+enum NotificationType {
+  FOLLOW
+  LIKE
+  COMMENT
+  REPLY
+}
+
 model User {
   id           String    @id @default(uuid()) @db.Uuid
   username     String    @unique @db.VarChar(24)
@@ -16,6 +38,16 @@ model User {
   updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
   sessions     Session[]
   profile      Profile?
+  follows      Follow[]       @relation("FollowingEdges")
+  followers    Follow[]       @relation("FollowerEdges")
+  blocksMade   Block[]        @relation("BlockerEdges")
+  blocksGot    Block[]        @relation("BlockedEdges")
+  posts        Post[]
+  reactions    Reaction[]
+  comments     Comment[]
+  saves        Save[]
+  notificationsReceived Notification[] @relation("NotificationRecipient")
+  notificationsSent     Notification[] @relation("NotificationActor")
 
   @@index([createdAt])
   @@map("users")
@@ -48,4 +80,130 @@ model Profile {
 
   @@index([displayName])
   @@map("profiles")
+}
+
+model Follow {
+  id          String   @id @default(uuid()) @db.Uuid
+  followerId  String   @map("follower_id") @db.Uuid
+  followingId String   @map("following_id") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  follower    User     @relation("FollowerEdges", fields: [followerId], references: [id], onDelete: Cascade)
+  following   User     @relation("FollowingEdges", fields: [followingId], references: [id], onDelete: Cascade)
+
+  @@unique([followerId, followingId])
+  @@index([followerId, createdAt, id])
+  @@index([followingId, createdAt, id])
+  @@map("follows")
+}
+
+model Block {
+  id        String   @id @default(uuid()) @db.Uuid
+  blockerId String   @map("blocker_id") @db.Uuid
+  blockedId String   @map("blocked_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  blocker   User     @relation("BlockerEdges", fields: [blockerId], references: [id], onDelete: Cascade)
+  blocked   User     @relation("BlockedEdges", fields: [blockedId], references: [id], onDelete: Cascade)
+
+  @@unique([blockerId, blockedId])
+  @@index([blockedId, createdAt, id])
+  @@map("blocks")
+}
+
+model Post {
+  id         String         @id @default(uuid()) @db.Uuid
+  authorId   String         @map("author_id") @db.Uuid
+  caption    String         @db.VarChar(2200)
+  visibility PostVisibility @default(PUBLIC)
+  createdAt  DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+  author     User           @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  media      PostMedia[]
+  reactions  Reaction[]
+  comments   Comment[]
+  saves      Save[]
+  notifications Notification[]
+
+  @@index([authorId, createdAt, id])
+  @@index([visibility, createdAt, id])
+  @@map("posts")
+}
+
+model PostMedia {
+  id        String    @id @default(uuid()) @db.Uuid
+  postId    String    @map("post_id") @db.Uuid
+  position  Int
+  kind      MediaKind
+  mediaPath String    @map("media_path") @db.VarChar(512)
+  altText   String?   @map("alt_text") @db.VarChar(300)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  post      Post      @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@unique([postId, position])
+  @@index([postId, position])
+  @@map("post_media")
+}
+
+model Reaction {
+  id        String       @id @default(uuid()) @db.Uuid
+  userId    String       @map("user_id") @db.Uuid
+  postId    String       @map("post_id") @db.Uuid
+  kind      ReactionKind @default(LIKE)
+  createdAt DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  post      Post         @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, postId])
+  @@index([postId, createdAt, id])
+  @@map("reactions")
+}
+
+model Comment {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  postId    String    @map("post_id") @db.Uuid
+  parentId  String?   @map("parent_id") @db.Uuid
+  body      String    @db.VarChar(1000)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  post      Post      @relation(fields: [postId], references: [id], onDelete: Cascade)
+  parent    Comment?  @relation("CommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies   Comment[] @relation("CommentReplies")
+  notifications Notification[]
+
+  @@index([postId, createdAt, id])
+  @@index([parentId, createdAt, id])
+  @@map("comments")
+}
+
+model Save {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  postId    String   @map("post_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, postId])
+  @@index([userId, createdAt, id])
+  @@map("saves")
+}
+
+model Notification {
+  id          String           @id @default(uuid()) @db.Uuid
+  recipientId String           @map("recipient_id") @db.Uuid
+  actorId     String           @map("actor_id") @db.Uuid
+  type        NotificationType
+  postId      String?          @map("post_id") @db.Uuid
+  commentId   String?          @map("comment_id") @db.Uuid
+  isRead      Boolean          @default(false) @map("is_read")
+  createdAt   DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  recipient   User             @relation("NotificationRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
+  actor       User             @relation("NotificationActor", fields: [actorId], references: [id], onDelete: Cascade)
+  post        Post?            @relation(fields: [postId], references: [id], onDelete: SetNull)
+  comment     Comment?         @relation(fields: [commentId], references: [id], onDelete: SetNull)
+
+  @@index([recipientId, createdAt, id])
+  @@index([recipientId, isRead, createdAt])
+  @@map("notifications")
 }

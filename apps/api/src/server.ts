@@ -2,6 +2,8 @@ import { buildAuthApp } from "./auth/routes.js";
 import { prisma, prismaAuthStore } from "./auth/prisma-store.js";
 import { prismaProfileStore } from "./profile/prisma-store.js";
 import { registerProfileRoutes } from "./profile/routes.js";
+import { prismaSocialStore } from "./social/prisma-store.js";
+import { registerSocialRoutes } from "./social/routes.js";
 
 const host = process.env.API_HOST ?? "127.0.0.1";
 const port = Number(process.env.API_PORT ?? 3001);
@@ -12,6 +14,7 @@ if (!Number.isInteger(port) || port < 1 || port > 65_535) {
 
 const app = await buildAuthApp({ store: prismaAuthStore, logger: true });
 registerProfileRoutes(app, prismaAuthStore, prismaProfileStore);
+registerSocialRoutes(app, prismaAuthStore, prismaSocialStore);
 
 app.get("/", async () => ({ name: "GenGram API", status: "ready" }));
 app.get("/api/health", async () => ({ service: "api", status: "ok" }));

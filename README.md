@@ -1,6 +1,6 @@
 # GenGram
 
-GenGram is an original social platform for connecting, sharing, messaging, and building communities. It is being implemented incrementally; the current vertical slice includes account authentication and public/editable user profiles. Social graph and content features are not implemented yet.
+GenGram is an original social platform for connecting and sharing. The current MVP includes account authentication, editable profiles, follow/block controls, text posts, a chronological home feed, reactions, comments/replies, saved posts, user search, and in-app notifications.
 
 ## Requirements
 
@@ -32,7 +32,7 @@ npm run dev
 - API health: <http://127.0.0.1:3001/api/health>
 - Public profile route: `http://127.0.0.1:5173/users/:username`
 
-Create an account, complete the profile editor, visit its public profile view, then sign out and back in. The browser stores only the server-issued HTTP-only cookie; it does not store an auth token in local storage.
+Create an account, edit your profile, search for another user, follow them, and create posts. Feed entries come from your account and followed accounts. Media references are limited to app-managed `/media/...` paths; a media upload/storage service is not included in this MVP.
 
 ## Account and profile API
 
@@ -45,6 +45,23 @@ Create an account, complete the profile editor, visit its public profile view, t
 | `GET` | `/api/me/profile` | Return the signed-in user's profile |
 | `PATCH` | `/api/me/profile` | Update the signed-in user's profile |
 | `GET` | `/api/users/:username` | Return a public profile |
+| `GET`, `POST`, `DELETE` | `/api/users/:username/follow` | Read follow state, follow, or unfollow |
+| `GET` | `/api/users/:username/followers` | Cursor-paginated follower list |
+| `GET` | `/api/users/:username/following` | Cursor-paginated following list |
+| `POST`, `DELETE` | `/api/users/:username/block` | Block or unblock an account |
+| `GET` | `/api/me/blocks` | List accounts blocked by the current user |
+| `GET` | `/api/search/users?q=...` | Search users by username/display name |
+| `POST` | `/api/posts` | Create a text post or reference app-managed media |
+| `GET` | `/api/feed` | Cursor-paginated chronological feed |
+| `GET`, `PATCH`, `DELETE` | `/api/posts/:postId` | Read, edit, or delete a post |
+| `GET` | `/api/users/:username/posts` | Cursor-paginated profile posts |
+| `PUT`, `DELETE` | `/api/posts/:postId/reaction` | Like or unlike a post |
+| `GET`, `POST` | `/api/posts/:postId/comments` | Read comments or add a comment/reply |
+| `DELETE` | `/api/comments/:commentId` | Delete your comment |
+| `PUT`, `DELETE` | `/api/posts/:postId/save` | Save or unsave a post |
+| `GET` | `/api/me/saved` | List saved posts |
+| `GET` | `/api/notifications` | Cursor-paginated activity and unread count |
+| `PATCH` | `/api/notifications/:id/read`, `/api/notifications/read-all` | Mark activity read |
 
 Passwords are hashed with Node.js `scrypt`. Session tokens are random, stored only as SHA-256 digests in PostgreSQL, and delivered in an HTTP-only, SameSite cookie. The cookie is Secure in production. State-changing requests with an Origin header are checked against `WEB_ORIGIN`; login, registration, and profile writes are rate limited.
 
@@ -63,7 +80,7 @@ The API tests use an in-memory store to exercise route behavior and security res
 
 ## Project structure
 
-- `apps/web` — React, TypeScript, and Vite account/profile UI.
-- `apps/api` — Fastify routes, authentication/profile logic, Prisma schema and migrations.
+- `apps/web` — React, TypeScript, and Vite authentication, profile, and social UI.
+- `apps/api` — Fastify authentication, profile, and social routes; Prisma schema and migrations.
 - `compose.yaml` — local PostgreSQL service for development.
 - `DEVELOPMENT_STATUS.md` — current implementation scope and next step.
